@@ -102,9 +102,9 @@
     .p-1 { padding: 4px; } .p-1\.5 { padding: 6px; } .p-2 { padding: 8px; } .p-2\.5 { padding: 10px; } .p-3 { padding: 12px; } .p-3\.5 { padding: 14px; } .p-4 { padding: 16px; } .p-5 { padding: 20px; } .p-6 { padding: 24px; }
     .px-1 { padding-left: 4px; padding-right: 4px; } .px-1\.5 { padding-left: 6px; padding-right: 6px; } .px-2 { padding-left: 8px; padding-right: 8px; } .px-2\.5 { padding-left: 10px; padding-right: 10px; }
     .px-3 { padding-left: 12px; padding-right: 12px; } .px-3\.5 { padding-left: 14px; padding-right: 14px; } .px-4 { padding-left: 16px; padding-right: 16px; } .px-5 { padding-left: 20px; padding-right: 20px; }
-    .py-0\.5 { padding-top: 2px; padding-bottom: 2px; } .py-1 { padding-top: 4px; padding-bottom: 4px; } .py-1\.5 { padding-top: 6px; padding-bottom: 6px; } .py-2 { padding-top: 8px; padding-bottom: 8px; } .py-2\.5 { padding-top: 10px; padding-bottom: 10px; } .py-3 { padding-top: 12px; padding-bottom: 12px; }
+    .py-0\.5 { padding-top: 2px; padding-bottom: 2px; } .py-1 { padding-top: 4px; padding-bottom: 4px; } .py-1\.5 { padding-top: 6px; padding-bottom: 6px; } .py-2 { padding-top: 8px; padding-bottom: 8px; } .py-2\.5 { padding-top: 10px; padding-bottom: 10px; } .py-3 { padding-top: 12px; padding-bottom: 12px; } .py-3\.5 { padding-top: 14px; padding-bottom: 14px; } .py-4 { padding-top: 16px; padding-bottom: 16px; }
     .pt-0\.5 { padding-top: 2px; } .pt-1 { padding-top: 4px; } .pt-2 { padding-top: 8px; } .pb-6 { padding-bottom: 24px; } .pr-1 { padding-right: 4px; }
-    .mb-1 { margin-bottom: 4px; } .mt-2 { margin-top: 8px; }
+    .mb-1 { margin-bottom: 4px; } .mt-2 { margin-top: 8px; } .mx-1 { margin-left: 4px; margin-right: 4px; }
 
     .flex { display: flex; } .flex-1 { flex: 1; } .flex-col { flex-direction: column; } .flex-wrap { flex-wrap: wrap; }
     .items-center { align-items: center; } .items-start { align-items: flex-start; } .justify-center { justify-content: center; } .justify-between { justify-content: space-between; } .justify-start { justify-content: flex-start; } .justify-end { justify-content: flex-end; }
@@ -124,6 +124,7 @@
       .md\:grid-cols-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
       .md\:text-sm { font-size: 14.5px; }
       .md\:text-base { font-size: 16.5px; }
+      .md\:text-lg { font-size: 19.5px; }
     }
 
     .w-full { width: 100%; } .h-full { height: 100%; } .block { display: block; }
@@ -131,6 +132,7 @@
     .w-12 { width: 48px; } .h-12 { height: 48px; }
     .w-16 { width: 64px; } .h-16 { height: 64px; }
     .w-20 { width: 80px; } .h-20 { height: 80px; }
+    .w-24 { width: 96px; } .h-24 { height: 96px; }
     .w-28 { width: 112px; } .h-28 { height: 112px; }
     .max-h-64 { max-height: 280px; } .overflow-y-auto { overflow-y: auto; }
     .aspect-video { aspect-ratio: 16 / 9; } .object-cover { object-fit: cover; }
@@ -5554,7 +5556,7 @@ const BOSS_VOICE = {
         <div class="flex items-center gap-2.5">
           <div class="w-9 h-9 rounded-xl bg-amber-500 text-black font-black text-lg flex items-center justify-center shrink-0">漢</div>
           <div>
-            <div class="font-black text-sm md:text-base text-[var(--foreground)] leading-snug">小5漢字ボス討伐クエスト（パソコン完全版・全193字辞典つき）</div>
+            <div class="font-black text-sm md:text-base text-[var(--foreground)] leading-snug">小5漢字ボス討伐クエスト（パソコン完全版・1文ずつ聴いて覚える全193字）</div>
             <div id="headerStats" class="text-xs text-[var(--muted-foreground)]">🔥 厳選ボス：0/18 ｜ 小5制覇：0/193字</div>
           </div>
         </div>
@@ -5605,6 +5607,23 @@ const BOSS_VOICE = {
 
     function stripParentheticalReading(str) {
       return str.replace(/（[^）]+）/g, '').replace(/\([^)]+\)/g, '');
+    }
+
+    function parseTargetInSentence(ch, sent) {
+      const esc = ch.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      const rgx = new RegExp('([一-龠々ヶヵ]*' + esc + '[一-龠々ヶヵ]*[ぁ-ん]{0,2}?)（([^）]+)）');
+      const m = sent.match(rgx);
+      if (!m) {
+        return { before: sent, word: ch, reading: '', after: '', fullMatch: ch };
+      }
+      const idx = m.index;
+      return {
+        before: sent.slice(0, idx),
+        word: m[1],
+        reading: m[2],
+        after: sent.slice(idx + m[0].length),
+        fullMatch: m[0]
+      };
     }
 
     function speakSingleSentence(ch, uIdx, sIdx) {
@@ -5707,11 +5726,11 @@ const BOSS_VOICE = {
       const btn = document.getElementById('speakStoryBtn');
       if (!btn) return;
       if (isSpeakingNow) {
-        btn.innerHTML = '⏹️ ナレーション停止（読み上げ中…）';
-        btn.className = 'w-full py-2.5 px-3 rounded-xl text-xs md:text-sm font-black cursor-pointer bg-amber-500 text-black';
+        btn.innerHTML = '⏹️ 停止';
+        btn.className = 'px-3 py-1.5 rounded-xl text-xs font-black cursor-pointer bg-amber-500 text-black shrink-0';
       } else {
-        btn.innerHTML = '🗣️ ストーリーを声で読んでもらう ▶';
-        btn.className = 'w-full py-2.5 px-3 rounded-xl text-xs md:text-sm font-black cursor-pointer bg-[var(--primary)] text-white';
+        btn.innerHTML = '🗣️ 声で聴く ▶';
+        btn.className = 'px-3 py-1.5 rounded-xl text-xs font-black cursor-pointer bg-[var(--primary)] text-white shrink-0';
       }
     }
 
@@ -5840,15 +5859,6 @@ const BOSS_VOICE = {
       saveAppState();
     }
 
-    function openInstallModal() {
-      sfxTap();
-      const m = document.getElementById('installModal');
-      m.classList.remove('hidden'); m.classList.add('flex');
-    }
-    function closeInstallModal() {
-      const m = document.getElementById('installModal');
-      m.classList.add('hidden'); m.classList.remove('flex');
-    }
     function openResetModal() {
       sfxTap();
       const m = document.getElementById('resetModal');
@@ -6004,7 +6014,7 @@ const BOSS_VOICE = {
       el.innerHTML = `
         <div class="p-4 space-y-3.5 anim-pop">
           <div class="bg-[var(--background)] border border-amber-400/50 rounded-xl p-3 space-y-2">
-            <div class="text-xs md:text-sm font-black text-amber-300">🎯 全193字すべてに『記憶ストーリー＆音声読上＆見分けクイズ』搭載！</div>
+            <div class="text-xs md:text-sm font-black text-amber-300">🎯 『5秒イメージ口訣 ➔ 見破り ➔ 1文ずつ聴く読み方パズル ➔ 指書き』で全193字スイスイ暗記！</div>
             <div class="grid grid-cols-2 gap-2">
               <button onclick="setQuestPageFilter('BOSS6')" class="py-2 rounded-xl text-xs font-black cursor-pointer ${questPageFilter === 'BOSS6' ? 'bg-[var(--primary)] text-white' : ''}">🌟 厳選ボス編（DAY 1〜6）</button>
               <button onclick="setQuestPageFilter('ALL65')" class="py-2 rounded-xl text-xs font-black cursor-pointer ${questPageFilter === 'ALL65' ? 'bg-[var(--primary)] text-white' : ''}">📚 全193字コース（全65日）</button>
@@ -6176,10 +6186,15 @@ const BOSS_VOICE = {
     let sess = {
       chars: [],          // e.g. ['圧','武','潔']
       idx: 0,             // 0..chars.length-1
-      step: 1,            // Boss: 1=Story, 2=TrapQuiz, 3=GuidedStroke, 4=BlindMemory, 5=CharClear
-                          // Standard(175): 1=ModelInfo, 2=FreeTrace, 3=BlindOverlayCheck
+      step: 1,            // 1=VisualStory, 2=TrapQuiz, 3=Usage1SentGame, 4=GuidedTrace, 5=BlindMemory
       trapAnswered: null, // null | 'ok' | 'ng'
       realOnLeft: true,
+      uOrder: [0, 1],     // randomized usage round order
+      uPos: 0,            // current usage card index
+      uSentIdx: 0,        // 0 or 1 (toggle between primary & backup sentence)
+      uAnswered: null,    // null | 'ok' | 'ng'
+      uPickedIdx: -1,
+      dictOpen: false,    // collapsed backup dictionary drawer (false by default!)
       curStrokeIdx: 0,
       hintsUsed: 0,
       wrongStreak: 0,
@@ -6222,6 +6237,23 @@ const BOSS_VOICE = {
       sess.step = 1;
       sess.trapAnswered = null;
       sess.realOnLeft = ((ch.charCodeAt(0) + sess.idx) % 2 === 0);
+
+      const uData = G5_USAGE_MAP[ch];
+      const uLen = (uData && uData.usages) ? uData.usages.length : 0;
+      const order = [];
+      for (let k = 0; k < uLen; k++) order.push(k);
+      for (let k = order.length - 1; k > 0; k--) {
+        const r = Math.floor(Math.random() * (k + 1));
+        const tmp = order[k]; order[k] = order[r]; order[r] = tmp;
+      }
+      sess.uOrder = order;
+      sess.uPos = 0;
+      sess.uSentIdx = 0;
+      sess.uAnswered = null;
+      sess.uPickedIdx = -1;
+      sess.usageMistakes = 0;
+      sess.dictOpen = false;
+
       sess.curStrokeIdx = 0;
       sess.hintsUsed = 0;
       sess.wrongStreak = 0;
@@ -6250,9 +6282,215 @@ const BOSS_VOICE = {
           ? 'bg-emerald-600 text-white border-emerald-400'
           : 'bg-[var(--background)] text-[var(--muted-foreground)] border-[var(--border)]';
         return `<div class="px-3 py-1 rounded-full border text-xs font-black ${cls}">
-          ${done ? '✅' : `${i+1}字目`} ${i <= sess.idx && sess.step !== 4 ? c : '？'}
+          ${done ? '✅' : `${i+1}字目`} ${i <= sess.idx && sess.step !== 5 ? c : '？'}
         </div>`;
       }).join('');
+    }
+
+    function renderStepStrip() {
+      const labels = ['①口訣', '②見破り', '③読みパズル', '④なぞり', '⑤記憶戦'];
+      return `<div class="grid grid-cols-5 gap-1 px-3.5 py-2 bg-[var(--card)] border-b border-[var(--border)]">
+        ${labels.map((lb, idx) => {
+          const stNum = idx + 1;
+          const cls = stNum === sess.step
+            ? 'bg-amber-500 text-black font-black border-amber-400'
+            : stNum < sess.step
+            ? 'bg-emerald-600 text-white font-bold border-emerald-400'
+            : 'bg-[var(--background)] text-[var(--muted-foreground)] border-[var(--border)]';
+          return `<div class="py-1 px-1 rounded-lg border text-center text-xs ${cls}">${stNum < sess.step ? '✓' : ''}${lb}</div>`;
+        }).join('')}
+      </div>`;
+    }
+
+    // --- STEP 3: 1-Sentence-at-a-Time Listen & Pick Reading/Meaning Mini-Game ---
+    function speakStep3Question() {
+      const ch = sess.chars[sess.idx];
+      const uData = G5_USAGE_MAP[ch];
+      if (!uData || !uData.usages || !sess.uOrder.length) return;
+      const targetUIdx = sess.uOrder[sess.uPos] || 0;
+      const u = uData.usages[targetUIdx];
+      if (!u) return;
+      const rawSent = u.s[sess.uSentIdx || 0] || u.s[0];
+      const p = parseTargetInSentence(ch, rawSent);
+      if (sess.uAnswered) {
+        speakJaText(stripParentheticalReading(rawSent));
+      } else {
+        const masked = stripParentheticalReading(p.before) + '、この言葉、' + stripParentheticalReading(p.after);
+        speakJaText(masked);
+      }
+    }
+
+    function speakStep3Hint() {
+      const ch = sess.chars[sess.idx];
+      const uData = G5_USAGE_MAP[ch];
+      if (!uData || !uData.usages || !sess.uOrder.length) return;
+      const targetUIdx = sess.uOrder[sess.uPos] || 0;
+      const u = uData.usages[targetUIdx];
+      if (!u) return;
+      const rawSent = u.s[sess.uSentIdx || 0] || u.s[0];
+      const p = parseTargetInSentence(ch, rawSent);
+      speakJaText(`ヒント！ ${p.reading}！ ${stripParentheticalReading(rawSent)}`);
+    }
+
+    function swapStep3Sentence() {
+      sfxTap();
+      sess.uSentIdx = sess.uSentIdx === 0 ? 1 : 0;
+      renderSessionScreen();
+      if (appState.autoTts) {
+        setTimeout(() => { if (sess.step === 3) speakStep3Question(); }, 160);
+      }
+    }
+
+    function toggleDictDrawer() {
+      sfxTap();
+      sess.dictOpen = !sess.dictOpen;
+      renderSessionScreen();
+    }
+
+    function answerUsageQuiz(choiceIdx) {
+      const ch = sess.chars[sess.idx];
+      const uData = G5_USAGE_MAP[ch];
+      if (!uData || !uData.usages) return;
+      const targetUIdx = sess.uOrder[sess.uPos] || 0;
+      const u = uData.usages[targetUIdx];
+      const rawSent = u.s[sess.uSentIdx || 0] || u.s[0];
+      const p = parseTargetInSentence(ch, rawSent);
+
+      sess.uPickedIdx = choiceIdx;
+      if (choiceIdx === targetUIdx) {
+        sfxStrokeOk();
+        sess.uAnswered = 'ok';
+        if (appState.autoTts) {
+          speakJaText(`大正解！ ${p.reading}！ ${stripParentheticalReading(rawSent)}`);
+        }
+      } else {
+        sfxWrong();
+        sess.uAnswered = 'ng';
+        sess.usageMistakes = (sess.usageMistakes || 0) + 1;
+        appState.weakList[ch] = true;
+        saveAppState();
+        if (appState.autoTts) {
+          speakJaText(`正解は、${p.reading}！ ${stripParentheticalReading(rawSent)}`);
+        }
+      }
+      renderSessionScreen();
+    }
+
+    function nextUsageRound() {
+      stopSpeech();
+      sfxTap();
+      if (sess.uPos + 1 < sess.uOrder.length) {
+        sess.uPos++;
+        sess.uSentIdx = 0;
+        sess.uAnswered = null;
+        sess.uPickedIdx = -1;
+        renderSessionScreen();
+        if (appState.autoTts) {
+          setTimeout(() => { if (sess.step === 3) speakStep3Question(); }, 200);
+        }
+      } else {
+        goBossStep(4);
+      }
+    }
+
+    function renderStep3UsageGame(ch, topBar) {
+      const el = document.getElementById('appScreen');
+      const uData = G5_USAGE_MAP[ch];
+      if (!uData || !uData.usages || !sess.uOrder.length) {
+        goBossStep(4);
+        return;
+      }
+      const totalRounds = sess.uOrder.length;
+      const targetUIdx = sess.uOrder[sess.uPos] || 0;
+      const u = uData.usages[targetUIdx];
+      const rawSent = u.s[sess.uSentIdx || 0] || u.s[0];
+      const p = parseTargetInSentence(ch, rawSent);
+
+      const highlightedSentence = sess.uAnswered
+        ? `${stripParentheticalReading(p.before)}<span class="px-2.5 py-0.5 mx-1 rounded-lg bg-emerald-600 text-white font-black">${p.word}（${p.reading}）</span>${stripParentheticalReading(p.after)}`
+        : `${stripParentheticalReading(p.before)}<span class="px-2.5 py-0.5 mx-1 rounded-lg bg-amber-500 text-black font-black">【 ${p.word}（ ？？ ） 】</span>${stripParentheticalReading(p.after)}`;
+
+      const choiceButtons = uData.usages.map((optU, cIdx) => {
+        let stateCls = '';
+        let badge = '👉';
+        if (sess.uAnswered) {
+          if (cIdx === targetUIdx) {
+            stateCls = 'bg-emerald-600 text-white border-emerald-400';
+            badge = '⭕';
+          } else if (cIdx === sess.uPickedIdx) {
+            stateCls = 'bg-red-600/20 text-red-300 border-red-500';
+            badge = '❌';
+          } else {
+            stateCls = 'opacity-45';
+            badge = '・';
+          }
+        }
+        return `
+          <button onclick="${sess.uAnswered ? '' : `answerUsageQuiz(${cIdx})`}" class="w-full py-3 px-4 rounded-xl text-left text-sm md:text-base font-black cursor-pointer flex items-center justify-between gap-2 ${stateCls}">
+            <span>${badge} ${optU.r}</span>
+            ${sess.uAnswered && cIdx === targetUIdx ? `<span class="text-xs font-extrabold px-2 py-0.5 rounded bg-black/80 text-amber-300 shrink-0">${p.word}（${p.reading}）</span>` : ''}
+          </button>
+        `;
+      }).join('');
+
+      const afterAnswerBox = sess.uAnswered ? `
+        <div class="p-3 rounded-xl border-2 ${sess.uAnswered === 'ok' ? 'border-emerald-400 bg-emerald-500/15' : 'border-amber-400 bg-amber-500/15'} space-y-2 anim-pop">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <span class="text-sm font-black ${sess.uAnswered === 'ok' ? 'text-emerald-300' : 'text-amber-300'}">
+              ${sess.uAnswered === 'ok' ? `🎯 ピンポーン！『${p.word}（${p.reading}）』バッチリ！` : `💡 ここは『${p.word}（${p.reading}）』と読むよ！`}
+            </span>
+            <button onclick="speakStep3Question()" class="px-2.5 py-1 rounded-lg text-xs font-bold cursor-pointer">🔊 全文を聴く</button>
+          </div>
+          <div class="text-xs font-bold text-sky-200">📌 仲間ことば：${u.w}</div>
+          <button onclick="nextUsageRound()" class="w-full py-3 rounded-xl text-sm font-black cursor-pointer bg-[var(--primary)] text-white">
+            ${sess.uPos + 1 < totalRounds ? `▶ つぎの1文へ！（あと ${totalRounds - sess.uPos - 1} 問）` : '✍️ 全問クリア！STEP 4：指で書いて仕上げよう ▶'}
+          </button>
+        </div>
+      ` : '';
+
+      el.innerHTML = `
+        ${topBar}
+        <div class="p-4 space-y-3.5 anim-pop">
+          <!-- Compact Round Header + Audio Assist Buttons -->
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <span class="px-3 py-1 rounded-full bg-amber-500/20 border border-amber-400/60 text-xs md:text-sm font-black text-amber-300">
+              🎧 1文ずつ読み方パズル（${sess.uPos + 1} / ${totalRounds}問目）
+            </span>
+            <div class="flex items-center gap-1.5">
+              <button onclick="speakStep3Question()" class="px-2.5 py-1 rounded-lg text-xs font-bold cursor-pointer">🔊 文を聴く</button>
+              <button onclick="speakStep3Hint()" class="px-2.5 py-1 rounded-lg text-xs font-extrabold cursor-pointer text-amber-300">💡 読みヒント音声</button>
+              ${u.s.length > 1 ? `<button onclick="swapStep3Sentence()" class="px-2.5 py-1 rounded-lg text-xs font-bold cursor-pointer text-sky-300">🔄 例文${(sess.uSentIdx || 0) + 1}/${u.s.length}</button>` : ''}
+            </div>
+          </div>
+
+          <!-- Single-Sentence Spotlight Card (ONLY 1 sentence on screen!) -->
+          <div class="bg-[var(--background)] border-2 border-sky-400/60 rounded-2xl p-4 shadow-lg space-y-2">
+            <div class="text-base md:text-lg font-extrabold text-white leading-relaxed">
+              「${highlightedSentence}」
+            </div>
+            <div class="text-xs text-[var(--muted-foreground)]">
+              🎯 黄色の『${p.word}』は、どの読み方・意味かな？（わからなければ右上の💡音声ヒントをタップ！）
+            </div>
+          </div>
+
+          <!-- Clean 2 or 3 Reading/Meaning Buttons -->
+          <div class="space-y-2">
+            ${choiceButtons}
+          </div>
+
+          ${afterAnswerBox}
+
+          <!-- Bottom Navigation & Collapsed Backup Sentences Drawer -->
+          <div class="pt-1 flex flex-wrap items-center justify-between gap-2 border-t border-[var(--border)]">
+            <button onclick="goBossStep(2)" class="px-3 py-1.5 rounded-xl text-xs font-bold cursor-pointer">◀ 見破りクイズへ</button>
+            <button onclick="toggleDictDrawer()" class="px-3 py-1.5 rounded-xl text-xs font-bold cursor-pointer text-sky-300">
+              📖 予備の例文・熟語まとめ（全${uData.usages.length * 2}文）${sess.dictOpen ? '▲ 閉じる' : '▼ 開く'}
+            </button>
+          </div>
+
+          ${sess.dictOpen ? renderUsageDictionaryHtml(ch) : ''}
+        </div>
+      `;
     }
 
     function renderSessionScreen() {
@@ -6292,57 +6530,53 @@ const BOSS_VOICE = {
           <div class="flex items-center gap-1.5">${renderProgressPills()}</div>
           <button onclick="switchMainTab(currentMainTab)" class="px-2.5 py-1 rounded-lg text-xs font-bold cursor-pointer">✕ やめる</button>
         </div>
+        ${renderStepStrip()}
       `;
 
+      // Shared STEP 3 across ALL 193 Kanji: 1-Sentence-at-a-Time Reading & Meaning Mini-Game!
+      if (sess.step === 3) {
+        renderStep3UsageGame(ch, topBar);
+        return;
+      }
+
       // =========================================================
-      // MODE A: 18 ILLUSTRATED BOSS KANJI (4-Step Deep Mastery)
+      // MODE A: 18 ILLUSTRATED BOSS KANJI (5-Step Bite-Sized Mastery)
       // =========================================================
       if (boss) {
         if (sess.step === 1) {
           el.innerHTML = `
             ${topBar}
-            <div class="p-4 space-y-3.5 anim-pop">
+            <div class="p-4 space-y-3 anim-pop">
               <!-- Story Illustration + Big Textbook Kanji Overlay -->
               <div class="relative aspect-video rounded-xl overflow-hidden bg-black border-2 border-[var(--border)]">
                 <img src="${IMG_K5[boss.imgKey]}" alt="${boss.char}" class="w-full h-full object-cover">
                 <div class="absolute top-2.5 left-2.5 px-2.5 py-1 rounded-lg bg-black/80 text-amber-300 text-xs font-black border border-amber-400/50">
-                  ① イメージ記憶ストーリー（全${boss.strokesCount}画）
+                  ① 5秒イメージ口訣（全${boss.strokesCount}画）
                 </div>
-                <div class="absolute bottom-2.5 right-2.5 w-20 h-20 rounded-2xl shadow-xl p-1.5 border-2 border-amber-400" style="background:#fffdf7;">
+                <div class="absolute bottom-2.5 right-2.5 w-24 h-24 rounded-2xl shadow-xl p-1.5 border-4 border-amber-400" style="background:#fffdf7;">
                   ${renderKanjiSvg(boss.char, '#0f172a')}
                 </div>
               </div>
 
-              <!-- Readings & Compounds -->
-              <div class="bg-[var(--background)] border border-[var(--border)] rounded-xl p-3 space-y-1">
-                <div class="flex flex-wrap items-center justify-between gap-1">
-                  <span class="text-xs font-extrabold text-sky-300">音読み：${boss.onYomi} ／ 訓読み：${boss.kunYomi}</span>
-                  <span class="text-xs font-bold text-[var(--muted-foreground)]">小5配当・${boss.strokesCount}画</span>
+              <!-- Ultra-Clean Visual Recipe + Short Spoken Mnemonic -->
+              <div class="bg-[var(--background)] border-2 border-amber-400/60 rounded-xl p-3.5 space-y-2">
+                <div class="flex items-center justify-between gap-2">
+                  <span class="text-xs md:text-sm font-black px-2.5 py-1 rounded-lg bg-amber-500/20 text-amber-300">
+                    🧩 ${boss.partsFormula}
+                  </span>
+                  <button id="speakStoryBtn" onclick="toggleStorySpeech('${boss.char}')" class="px-3 py-1.5 rounded-xl text-xs font-black cursor-pointer bg-[var(--primary)] text-white shrink-0">
+                    🗣️ 声で聴く ▶
+                  </button>
                 </div>
-                <div class="text-xs md:text-sm font-black text-[var(--foreground)]">📘 よく出る言葉：${boss.words}</div>
+                <div class="text-sm md:text-base font-extrabold text-white leading-relaxed">${boss.storyText}</div>
               </div>
 
-              <!-- Parts Formula & Memorable Story + Voice Narration Button -->
-              <div class="bg-[var(--background)] border-2 border-amber-400/60 rounded-xl p-3.5 space-y-2.5">
-                <button id="speakStoryBtn" onclick="toggleStorySpeech('${boss.char}')" class="w-full py-2.5 px-3 rounded-xl text-xs md:text-sm font-black cursor-pointer bg-[var(--primary)] text-white">
-                  🗣️ ストーリーを声で読んでもらう ▶
-                </button>
-                <div class="text-xs font-black px-2.5 py-1 rounded-lg bg-amber-500/20 text-amber-300">
-                  🧩 合体レシピ：${boss.partsFormula}
-                </div>
-                <div class="text-sm font-black text-white">${boss.storyTitle}</div>
-                <div class="text-xs md:text-sm text-[var(--muted-foreground)] leading-relaxed">${boss.storyText}</div>
-              </div>
-
-              <!-- Red Trap Alert -->
+              <!-- 1-Line Red Trap Alert -->
               <div class="p-3 rounded-xl bg-red-600/20 border border-red-500 text-xs md:text-sm font-extrabold text-red-300">
                 ${boss.trapHint}
               </div>
 
-              <!-- Multi-Reading Vocabulary & 2 Sentences per Reading/Meaning -->
-              ${renderUsageDictionaryHtml(boss.char)}
-
-              <button onclick="goBossStep(2)" class="w-full py-3 rounded-xl text-sm font-black cursor-pointer bg-[var(--primary)] text-white">
+              <button onclick="goBossStep(2)" class="w-full py-3.5 rounded-xl text-sm md:text-base font-black cursor-pointer bg-[var(--primary)] text-white">
                 🔍 STEP 2：ニセモノ漢字を見破れ！ ▶
               </button>
             </div>
@@ -6362,7 +6596,7 @@ const BOSS_VOICE = {
               </div>
               <div class="text-xs text-white leading-relaxed">${boss.fakeExplain}</div>
               <button onclick="goBossStep(3)" class="w-full mt-2 py-3 rounded-xl text-sm font-black cursor-pointer bg-[var(--primary)] text-white">
-                ✍️ STEP 3：指で一筆ずつ書いてみよう！ ▶
+                🎧 STEP 3：1文ずつ『読み方パズル』へ！ ▶
               </button>
             </div>
           ` : '';
@@ -6395,24 +6629,24 @@ const BOSS_VOICE = {
               ${feedbackHtml}
 
               <div class="flex justify-start">
-                <button onclick="goBossStep(1)" class="px-3 py-1.5 rounded-xl text-xs font-bold cursor-pointer">◀ ストーリーを見直す</button>
+                <button onclick="goBossStep(1)" class="px-3 py-1.5 rounded-xl text-xs font-bold cursor-pointer">◀ 口訣カードを見直す</button>
               </div>
             </div>
           `;
           return;
         }
 
-        if (sess.step === 3 || sess.step === 4) {
-          const isBlind = (sess.step === 4);
+        if (sess.step === 4 || sess.step === 5) {
+          const isBlind = (sess.step === 5);
           const sNum = sess.curStrokeIdx + 1;
           const totalS = boss.strokes.length;
           const finishedAll = sess.curStrokeIdx >= totalS;
-          const tipForStroke = (!isBlind && boss.strokeTips[sNum]) ? boss.strokeTips[sNum] : (isBlind ? "カナとイメージから、1画ずつ思い出して指で書こう！" : `赤い丸から矢印の方向へ第${sNum}画を書こう！`);
+          const tipForStroke = (!isBlind && boss.strokeTips[sNum]) ? boss.strokeTips[sNum] : (isBlind ? "カナとイメージから、1画ずつ思い出して書こう！" : `赤い丸から矢印の方向へ第${sNum}画を書こう！`);
 
           const headerBanner = isBlind ? `
             <div class="bg-[var(--background)] border-2 border-amber-400 rounded-xl p-3 space-y-1.5">
               <div class="flex items-center justify-between">
-                <span class="text-xs font-black text-amber-300">🔥 最終ボス：カナだけ見てノーヒント記憶書き！</span>
+                <span class="text-xs font-black text-amber-300">🔥 STEP 5：カナだけ見てノーヒント記憶書き！</span>
                 <span class="text-xs font-extrabold text-sky-300">${Math.min(sNum, totalS)} / ${totalS}画</span>
               </div>
               <div class="flex items-center justify-between gap-2">
@@ -6424,7 +6658,7 @@ const BOSS_VOICE = {
           ` : `
             <div class="bg-[var(--background)] border border-[var(--border)] rounded-xl p-3 space-y-1">
               <div class="flex items-center justify-between">
-                <span class="text-xs font-black text-sky-300">✍️ STEP 3：一筆ずつ赤いガイドをなぞろう！</span>
+                <span class="text-xs font-black text-sky-300">✍️ STEP 4：一筆ずつ赤いガイドをなぞろう！</span>
                 <span class="text-xs font-black text-amber-300">第 ${Math.min(sNum, totalS)} 画 ／ 全 ${totalS} 画</span>
               </div>
               <div class="text-xs md:text-sm font-bold text-white">${tipForStroke}</div>
@@ -6442,10 +6676,8 @@ const BOSS_VOICE = {
             <div class="p-4 space-y-3 anim-pop">
               ${headerBanner}
 
-              <!-- Big Square Mobile Finger-Writing Pad -->
               <div class="flex justify-center">
                 <div class="relative rounded-2xl overflow-hidden border-4 ${finishedAll ? 'border-emerald-400' : 'border-slate-500'} shadow-lg" style="width: min(84vw, 300px); height: min(84vw, 300px); background: #fffdf7; touch-action: none;">
-                  <!-- Faint Textbook Outline ONLY in Step 3 (or after finishing all strokes in Step 4!) -->
                   <div class="absolute inset-0 pointer-events-none" style="opacity: ${(!isBlind || finishedAll) ? '0.17' : '0'};">
                     ${renderKanjiSvg(boss.char, '#0f172a')}
                   </div>
@@ -6455,7 +6687,6 @@ const BOSS_VOICE = {
 
               ${statusBanner}
 
-              <!-- Helper Controls -->
               ${finishedAll ? (
                 !isBlind ? `
                   <button onclick="startBlindBossTest()" class="w-full py-3 rounded-xl text-sm font-black cursor-pointer bg-[var(--primary)] text-white anim-pop">
@@ -6469,13 +6700,13 @@ const BOSS_VOICE = {
               ) : (
                 isBlind ? `
                   <div class="grid grid-cols-3 gap-2">
-                    <button onclick="openStoryHint()" class="py-2 px-2 rounded-xl text-xs font-bold cursor-pointer">🖼️ 物語ヒント</button>
+                    <button onclick="openStoryHint()" class="py-2 px-2 rounded-xl text-xs font-bold cursor-pointer">🖼️ 口訣ヒント</button>
                     <button onclick="flashSingleStrokeHint()" class="py-2 px-2 rounded-xl text-xs font-extrabold cursor-pointer text-amber-300">💡 1画だけ光る</button>
                     <button onclick="resetCurrentWriting()" class="py-2 px-2 rounded-xl text-xs font-bold cursor-pointer">🔄 1画目から</button>
                   </div>
                 ` : `
                   <div class="flex items-center justify-between gap-2">
-                    <button onclick="goBossStep(1)" class="px-3 py-2 rounded-xl text-xs font-bold cursor-pointer">◀ 物語へ</button>
+                    <button onclick="goBossStep(3)" class="px-3 py-2 rounded-xl text-xs font-bold cursor-pointer">◀ 読みパズルへ</button>
                     <button onclick="resetCurrentWriting()" class="px-3 py-2 rounded-xl text-xs font-bold cursor-pointer">🔄 最初から書き直す</button>
                   </div>
                 `
@@ -6489,7 +6720,7 @@ const BOSS_VOICE = {
       }
 
       // =========================================================
-      // MODE B: ALL 175 REMAINING GRADE 5 KANJI (Full 4-Step Story + Quiz + Trace + Blind Check!)
+      // MODE B: ALL 175 REMAINING GRADE 5 KANJI (Same Clean 5-Step Rhythm!)
       // =========================================================
       const meta = G5_META[ch] || ["小5漢字", `【${ch}】を書く練習`, ch];
       const st = G5_STORY_MAP[ch] || ["✨📘", `${ch}の形`, `声に出して『${meta[2]}』の形をイメージしよう！`, "⚠️ お手本の中心バランスをよく見て書こう！", "圧"];
@@ -6498,47 +6729,40 @@ const BOSS_VOICE = {
       if (sess.step === 1) {
         el.innerHTML = `
           ${topBar}
-          <div class="p-4 space-y-3.5 anim-pop">
-            <!-- Rich Visual Scene Card + Big Textbook Kanji -->
-            <div class="relative rounded-2xl overflow-hidden border-2 border-sky-400/60 p-4 flex items-center justify-between gap-3" style="background: linear-gradient(135deg, #0f172a 0%, #1e3a8a 60%, #172554 100%); min-height: 138px;">
+          <div class="p-4 space-y-3 anim-pop">
+            <!-- Visual Scene Card + Big Textbook Kanji -->
+            <div class="relative rounded-2xl overflow-hidden border-2 border-sky-400/60 p-4 flex items-center justify-between gap-3" style="background: linear-gradient(135deg, #0f172a 0%, #1e3a8a 60%, #172554 100%); min-height: 132px;">
               <div class="space-y-1.5 flex-1">
                 <span class="px-2.5 py-0.5 rounded-full bg-black/80 text-amber-300 text-xs font-black border border-amber-400/50">
-                  ① イメージ記憶カード
+                  ① 5秒イメージ口訣
                 </span>
                 <div class="text-4xl pt-1">${visEmoji}</div>
-                <div class="text-xs font-extrabold text-sky-200">${meta[1]} ➔ <span class="text-amber-300 font-black">${meta[2]}</span></div>
+                <div class="text-xs md:text-sm font-extrabold text-sky-200">代表語：<span class="text-amber-300 font-black">${meta[2]}</span>（${meta[0]}）</div>
               </div>
               <div class="w-28 h-28 rounded-2xl shadow-xl p-2 border-4 border-amber-400 shrink-0" style="background:#fffdf7;">
                 ${renderKanjiSvg(ch, '#0f172a')}
               </div>
             </div>
 
-            <!-- Readings & Words -->
-            <div class="bg-[var(--background)] border border-[var(--border)] rounded-xl p-3 flex flex-wrap items-center justify-between gap-2">
-              <span class="text-xs md:text-sm font-extrabold text-sky-300">読み：${meta[0]}</span>
-              <span class="text-xs md:text-sm font-black text-[var(--foreground)]">📘 例：${meta[2]}</span>
-            </div>
-
-            <!-- Voice Narration + Parts Formula + Story -->
-            <div class="bg-[var(--background)] border-2 border-amber-400/60 rounded-xl p-3.5 space-y-2.5">
-              <button id="speakStoryBtn" onclick="toggleStorySpeech('${ch}')" class="w-full py-2.5 px-3 rounded-xl text-xs md:text-sm font-black cursor-pointer bg-[var(--primary)] text-white">
-                🗣️ ストーリーを声で読んでもらう ▶
-              </button>
-              <div class="text-xs font-black px-2.5 py-1 rounded-lg bg-amber-500/20 text-amber-300">
-                🧩 合体レシピ：${partsFormula}
+            <!-- Compact Recipe + Spoken Story -->
+            <div class="bg-[var(--background)] border-2 border-amber-400/60 rounded-xl p-3.5 space-y-2">
+              <div class="flex items-center justify-between gap-2">
+                <span class="text-xs md:text-sm font-black px-2.5 py-1 rounded-lg bg-amber-500/20 text-amber-300">
+                  🧩 ${partsFormula}
+                </span>
+                <button id="speakStoryBtn" onclick="toggleStorySpeech('${ch}')" class="px-3 py-1.5 rounded-xl text-xs font-black cursor-pointer bg-[var(--primary)] text-white shrink-0">
+                  🗣️ 声で聴く ▶
+                </button>
               </div>
-              <div class="text-xs md:text-sm text-white font-bold leading-relaxed">${storyBody}</div>
+              <div class="text-sm md:text-base text-white font-extrabold leading-relaxed">${storyBody}</div>
             </div>
 
-            <!-- Red Trap Warning -->
+            <!-- 1-Line Red Trap Warning -->
             <div class="p-3 rounded-xl bg-red-600/20 border border-red-500 text-xs md:text-sm font-extrabold text-red-300">
               ${trapWarning}
             </div>
 
-            <!-- Multi-Reading Vocabulary & 2 Sentences per Reading/Meaning -->
-            ${renderUsageDictionaryHtml(ch)}
-
-            <button onclick="goBossStep(2)" class="w-full py-3 rounded-xl text-sm font-black cursor-pointer bg-[var(--primary)] text-white">
+            <button onclick="goBossStep(2)" class="w-full py-3.5 rounded-xl text-sm md:text-base font-black cursor-pointer bg-[var(--primary)] text-white">
               🔍 STEP 2：そっくり漢字を見分けろ！ ▶
             </button>
           </div>
@@ -6560,7 +6784,7 @@ const BOSS_VOICE = {
             </div>
             <div class="text-xs text-white leading-relaxed">${partsFormula} ${rivalHint}</div>
             <button onclick="goBossStep(3)" class="w-full mt-2 py-3 rounded-xl text-sm font-black cursor-pointer bg-[var(--primary)] text-white">
-              ✍️ STEP 3：指でお手本をなぞり書きしよう！ ▶
+              🎧 STEP 3：1文ずつ『読み方パズル』へ！ ▶
             </button>
           </div>
         ` : '';
@@ -6593,14 +6817,14 @@ const BOSS_VOICE = {
             ${feedbackHtml}
 
             <div class="flex justify-start">
-              <button onclick="goBossStep(1)" class="px-3 py-1.5 rounded-xl text-xs font-bold cursor-pointer">◀ ストーリーを見直す</button>
+              <button onclick="goBossStep(1)" class="px-3 py-1.5 rounded-xl text-xs font-bold cursor-pointer">◀ 口訣カードを見直す</button>
             </div>
           </div>
         `;
         return;
       }
 
-      const isBlindStd = (sess.step === 4);
+      const isBlindStd = (sess.step === 5);
 
       el.innerHTML = `
         ${topBar}
@@ -6608,7 +6832,7 @@ const BOSS_VOICE = {
           <div class="bg-[var(--background)] border-2 ${isBlindStd ? 'border-amber-400' : 'border-[var(--border)]'} rounded-xl p-3 space-y-1.5">
             <div class="flex items-center justify-between">
               <span class="text-xs font-black ${isBlindStd ? 'text-amber-300' : 'text-sky-300'}">
-                ${isBlindStd ? '🔥 STEP 4：カナだけ見て記憶書き ＆ 赤ペン透かし採点！' : '✍️ STEP 3：教科書体のお手本を指でなぞろう！'}
+                ${isBlindStd ? '🔥 STEP 5：カナだけ見て記憶書き ＆ 赤ペン透かし採点！' : '✍️ STEP 4：教科書体のお手本を指でなぞろう！'}
               </span>
               <span class="text-xs font-bold text-[var(--muted-foreground)]">読み：${meta[0]}</span>
             </div>
@@ -6632,7 +6856,7 @@ const BOSS_VOICE = {
 
           ${!isBlindStd ? `
             <div class="grid grid-cols-4 gap-1.5">
-              <button onclick="goBossStep(1)" class="py-2.5 rounded-xl text-xs font-bold cursor-pointer">◀ 物語</button>
+              <button onclick="goBossStep(3)" class="py-2.5 rounded-xl text-xs font-bold cursor-pointer">◀ 読みへ</button>
               <button onclick="undoFreeStroke()" class="py-2.5 rounded-xl text-xs font-bold cursor-pointer">↩️ 戻す</button>
               <button onclick="clearFreeCanvas()" class="py-2.5 rounded-xl text-xs font-bold cursor-pointer">🧹 消す</button>
               <button onclick="goStdBlindStep()" class="py-2.5 rounded-xl text-xs font-black cursor-pointer bg-[var(--primary)] text-white">記憶戦▶</button>
@@ -6666,10 +6890,19 @@ const BOSS_VOICE = {
       sess.step = s;
       sess.curStrokeIdx = 0;
       sess.statusMsg = "";
+      if (s === 3) {
+        sess.uPos = 0;
+        sess.uSentIdx = 0;
+        sess.uAnswered = null;
+        sess.uPickedIdx = -1;
+        sess.dictOpen = false;
+      }
       renderSessionScreen();
       if (s === 1 && appState.autoTts) {
         const ch = sess.chars[sess.idx];
-        setTimeout(() => toggleStorySpeech(ch), 200);
+        setTimeout(() => { if (sess.step === 1) toggleStorySpeech(ch); }, 200);
+      } else if (s === 3 && appState.autoTts) {
+        setTimeout(() => { if (sess.step === 3) speakStep3Question(); }, 220);
       }
     }
 
@@ -6697,7 +6930,7 @@ const BOSS_VOICE = {
 
     function startBlindBossTest() {
       sfxClearFanfare();
-      sess.step = 4;
+      sess.step = 5;
       sess.curStrokeIdx = 0;
       sess.hintsUsed = 0;
       sess.wrongStreak = 0;
@@ -6729,12 +6962,11 @@ const BOSS_VOICE = {
     function completeCurrentBossChar() {
       const ch = sess.chars[sess.idx];
       let rank = 'S';
-      if (sess.hintsUsed === 0 && sess.trapAnswered !== 'ng') {
+      if (sess.hintsUsed === 0 && sess.trapAnswered !== 'ng' && !sess.usageMistakes) {
         rank = 'S';
         delete appState.weakList[ch];
       } else if (sess.hintsUsed <= 2) {
         rank = 'A';
-        if (sess.hintsUsed === 0) delete appState.weakList[ch];
       } else {
         rank = 'B';
         appState.weakList[ch] = true;
@@ -7034,7 +7266,7 @@ const BOSS_VOICE = {
     function goStdBlindStep() {
       stopSpeech();
       sfxStrokeOk();
-      sess.step = 4;
+      sess.step = 5;
       sess.freeStrokes = [];
       sess.showOverlayAnswer = false;
       sess.storyHintOpen = false;
@@ -7056,11 +7288,14 @@ const BOSS_VOICE = {
     }
     function passStdKanji() {
       const ch = sess.chars[sess.idx];
-      appState.mastered[ch] = 'S';
-      delete appState.weakList[ch];
+      const rank = (sess.trapAnswered !== 'ng' && !sess.usageMistakes) ? 'S' : 'A';
+      const prev = appState.mastered[ch];
+      const w = { S: 3, A: 2, B: 1 };
+      if (!prev || w[rank] >= w[prev]) appState.mastered[ch] = rank;
+      if (rank === 'S') delete appState.weakList[ch];
       saveAppState();
       sfxClearFanfare();
-      sess.sessionResults.push({ char: ch, rank: 'S' });
+      sess.sessionResults.push({ char: ch, rank });
       sess.idx++;
       initCurrentChar();
     }
